@@ -3,6 +3,14 @@ import { MOJI_MORI_TYPES, type MojiMoriObjectType } from "./mojiMori";
 export const CUSTOM_STUDY_MODES = ["meaning", "reading", "drawing"] as const;
 export type CustomStudyMode = (typeof CUSTOM_STUDY_MODES)[number];
 
+export const CUSTOM_STUDY_POOLS = [
+  "recent-lessons",
+  "recent-mistakes",
+  "bookmarks",
+  "leeches",
+] as const;
+export type CustomStudyPool = (typeof CUSTOM_STUDY_POOLS)[number];
+
 export const CUSTOM_STUDY_SORTS = [
   "review-oldest",
   "review-newest",
@@ -22,6 +30,7 @@ export const CUSTOM_STUDY_LIMITS = [10, 20, 50, 100, null] as const;
 export type CustomStudyConfig = {
   types: MojiMoriObjectType[];
   modes: CustomStudyMode[];
+  pools: CustomStudyPool[];
   stages: number[];
   levelMin: number | null;
   levelMax: number | null;
@@ -44,6 +53,7 @@ const STORAGE_KEY = "moji-mori-custom-study";
 export const DEFAULT_CUSTOM_STUDY: CustomStudyConfig = {
   types: [...MOJI_MORI_TYPES],
   modes: ["meaning", "reading"],
+  pools: [],
   stages: [],
   levelMin: null,
   levelMax: null,
@@ -97,6 +107,10 @@ export function sanitizeCustomStudy(value: unknown): CustomStudyConfig {
   const modes = (Array.isArray(raw.modes) ? raw.modes : DEFAULT_CUSTOM_STUDY.modes).filter(
     (item): item is CustomStudyMode => allowed.has(item as CustomStudyMode),
   );
+  const poolSet = new Set<string>(CUSTOM_STUDY_POOLS);
+  const pools = (Array.isArray(raw.pools) ? raw.pools : []).filter(
+    (item): item is CustomStudyPool => poolSet.has(item),
+  );
   const sort = (CUSTOM_STUDY_SORTS as readonly string[]).includes(String(raw.sort))
     ? (raw.sort as CustomStudySort)
     : DEFAULT_CUSTOM_STUDY.sort;
@@ -109,6 +123,7 @@ export function sanitizeCustomStudy(value: unknown): CustomStudyConfig {
   return {
     types,
     modes,
+    pools,
     stages: Array.isArray(raw.stages)
       ? [...new Set(raw.stages.map(Number).filter((stage) => stage >= 1 && stage <= 13))]
       : [],

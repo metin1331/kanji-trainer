@@ -10,8 +10,10 @@ import {
   modesForTypes,
   readCustomStudyConfig,
   writeCustomStudyConfig,
+  CUSTOM_STUDY_POOLS,
   type CustomStudyConfig,
   type CustomStudyMode,
+  type CustomStudyPool,
 } from "../../lib/customStudy";
 
 function toggleItem<T>(list: T[], item: T): T[] {
@@ -132,6 +134,22 @@ export function CustomStudyModal({ onClose }: { onClose: () => void }) {
                   </button>
                 );
               })}
+            </div>
+          </section>
+          <section>
+            <h3>{t("mojimori.study.customPools")}</h3>
+            <div className="mm-custom-modal__chips">
+              {CUSTOM_STUDY_POOLS.map((pool) => (
+                <button
+                  key={pool}
+                  type="button"
+                  className={`glass-chip mm-custom-chip${config.pools.includes(pool) ? " is-active" : ""}`}
+                  aria-pressed={config.pools.includes(pool)}
+                  onClick={() => update({ ...config, pools: toggleItem(config.pools, pool as CustomStudyPool) })}
+                >
+                  {t(`mojimori.study.customPool.${pool}`)}
+                </button>
+              ))}
             </div>
           </section>
           <section>

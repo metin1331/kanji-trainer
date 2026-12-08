@@ -21,6 +21,7 @@ import { studySnapshot, lessonPicker, lessonQueue, reviewQueue, reviewCards, ext
 import { isReviewPrompt } from "../lib/mojiMoriReviewProgress";
 import { fuzzySearchRank, hasCloseSearch, searchNeedles } from "../lib/mojiMoriSearch";
 import { COMPLETED_STAGE } from "../lib/mojiMoriUnlock";
+import { answerTotals, changeStages, dueReviewIds, parseSnapshots, restoreStages } from "../lib/mojiMoriStageEdit";
 
 const router = Router();
 const MAX_LIST = 2000;
@@ -427,6 +428,75 @@ router.patch(
     }
   },
 );
+
+/** Cards due for review, as summaries; ?ids= reloads a fixed set instead. */
+router.get("/mojimori/review-list", async (req, res, next) => {
+  try {
+    const userId = getUserId(req);
+    const requested =
+      typeof req.query.ids === "string" && req.query.ids
+        ? req.query.ids
+            .split(",")
+            .map(Number)
+            .filter((id) => Number.isInteger(id) && id > 0)
+            .slice(0, MAX_LIST)
+        : null;
+    const ids = requested ?? (await dueReviewIds(userId));
+    const [subjects, answers] = await Promise.all([
+      loadSummaries(userId, ids),
+      answerTotals(userId, ids),
+    ]);
+    res.json({ subjects, answers });
+  } catch (err) {
+    next(err);
+  }
+});
+
+router.post("/mojimori/stages/bulk", requireAdmin, async (req, res, next) => {
+  try {
+    const ids = Array.isArray(req.body?.ids)
+      ? (req.body.ids as unknown[]).filter(
+          (id): id is number => Number.isInteger(id) && (id as number) > 0,
+        )
+      : [];
+    const stage = req.body?.srsStage;
+    const change =
+      stage == null
+        ? ({ delta: 1 } as const)
+        : Number.isInteger(stage) && stage >= 1 && stage <= COMPLETED_STAGE
+          ? { srsStage: stage as number }
+          : null;
+    if (!change || ids.length === 0) {
+      res.status(400).json({ error: "Invalid stage change" });
+      return;
+    }
+    const userId = getUserId(req);
+    const snapshots = await changeStages(userId, ids, change);
+    res.json({ snapshots, subjects: await loadSummaries(userId, ids) });
+  } catch (err) {
+    next(err);
+  }
+});
+
+router.post("/mojimori/stages/restore", requireAdmin, async (req, res, next) => {
+  try {
+    const snapshots = parseSnapshots(req.body?.snapshots);
+    if (!snapshots) {
+      res.status(400).json({ error: "Invalid snapshots" });
+      return;
+    }
+    const userId = getUserId(req);
+    await restoreStages(userId, snapshots);
+    res.json({
+      subjects: await loadSummaries(
+        userId,
+        snapshots.map((item) => item.subjectId),
+      ),
+    });
+  } catch (err) {
+    next(err);
+  }
+});
 
 function parseIdList(value: unknown): number[] | undefined {
   if (typeof value !== "string" || value.length === 0) return undefined;

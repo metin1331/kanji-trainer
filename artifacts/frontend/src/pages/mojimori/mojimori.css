@@ -6338,3 +6338,124 @@ a.moji-subject-link {
     grid-template-columns: 1fr;
   }
 }
+
+/* Review list (/mojimori/reviews/list) */
+.moji-reviews-widget__open {
+  flex: none;
+  margin: -0.25rem -0.25rem 0 0;
+  padding: 0.25rem 0.75rem;
+  font-size: 0.8125rem;
+}
+
+.moji-review-list__toolbar {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 0.5rem;
+}
+
+.moji-review-list__toolbar .moji-btn,
+.moji-review-list__toolbar .moji-btn-primary {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.35rem;
+}
+
+.moji-review-list__toolbar button:disabled {
+  opacity: 0.5;
+  cursor: not-allowed;
+}
+
+.moji-review-list__toolbar .moji-user-picker.is-open {
+  z-index: 6;
+}
+
+.moji-review-list__card {
+  border-radius: 10px;
+  outline: 2px solid transparent;
+  transition: outline-color 160ms ease;
+}
+
+.moji-review-list__card.is-selected {
+  outline: 2px var(--color-azure) solid;
+}
+
+.moji-review-list__menu {
+  min-width: 11rem;
+}
+
+@media (max-width: 720px) {
+  .moji-review-list__toolbar .moji-setting__control {
+    width: calc(50% - 0.25rem);
+  }
+}
+
+.moji-review-list__toolbar .moji-user-menu--multi {
+  left: 0;
+  right: auto;
+  max-height: 20rem;
+  overflow-y: auto;
+}
+
+.moji-user-menu--multi button {
+  display: flex;
+  align-items: center;
+  gap: 0.45rem;
+}
+
+.moji-review-list__range {
+  max-width: 32rem;
+}
+
+.moji-review-list__range-head {
+  display: flex;
+  align-items: baseline;
+  justify-content: space-between;
+  margin-bottom: 0.6rem;
+}
+
+.moji-review-list__range-value {
+  font-size: 0.875rem;
+  font-variant-numeric: tabular-nums;
+  color: var(--color-text-secondary, #666);
+}
+
+.moji-review-list__slider > span:first-child {
+  background: var(--color-line);
+}
+
+.moji-review-list__slider > span:first-child > span {
+  background: var(--color-azure);
+}
+
+.moji-review-list__slider [role="slider"] {
+  border-color: var(--color-azure);
+  background: white;
+  cursor: grab;
+}
+
+.moji-review-list__presets {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.4rem;
+  margin-top: 0.75rem;
+}
+
+.moji-review-list__presets .moji-btn {
+  padding: 0.25rem 0.7rem;
+  font-size: 0.8125rem;
+}
+
+.moji-review-list__presets .moji-btn.is-on {
+  border-color: var(--color-azure);
+  outline: 1px solid var(--color-azure);
+}
+
+.moji-review-list__presets .moji-btn:disabled {
+  opacity: 0.5;
+  cursor: not-allowed;
+}
+
+.moji-review-list__toolbar .moji-review-list__show {
+  width: 8.5rem;
+}

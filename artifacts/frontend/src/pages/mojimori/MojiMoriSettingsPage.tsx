@@ -1,6 +1,8 @@
 import { useEffect, useRef, useState, type ReactNode } from "react";
 import { useQueryClient } from "@tanstack/react-query";
-import { ChevronDown, RefreshCw } from "lucide-react";
+import { Download, RefreshCw } from "lucide-react";
+import { useAuth } from "../../auth/AuthProvider";
+import { apiFetch } from "../../lib/apiOrigin";
 import { MojiMoriLoading } from "./MojiMoriLoading";
 import { useTranslation } from "../../i18n/I18nProvider";
 import {
@@ -9,6 +11,7 @@ import {
   type MojiMoriSettings,
 } from "../../hooks/useMojiMori";
 import { MojiMoriLayout } from "./MojiMoriLayout";
+import { FieldSelect } from "./MojiFieldSelect";
 
 const BATCHES = [3, 4, 5, 6, 7, 8, 9, 10];
 
@@ -19,6 +22,29 @@ export function MojiMoriSettingsPage() {
   const settings = useMojiMoriSettings();
   const data = settingsQuery.data;
   const [sync, setSync] = useState<"idle" | "loading" | "done">("idle");
+  const { user } = useAuth();
+  const [backup, setBackup] = useState<"idle" | "loading" | "done" | "failed">("idle");
+
+  async function downloadDatabase() {
+    setBackup("loading");
+    try {
+      const res = await apiFetch("/api/backup/database");
+      if (!res.ok) throw new Error("backup failed");
+      const blob = await res.blob();
+      const name =
+        res.headers.get("content-disposition")?.match(/filename="([^"]+)"/)?.[1] ??
+        `kanji-trainer-db-${new Date().toISOString().slice(0, 10)}.sql`;
+      const url = URL.createObjectURL(blob);
+      const link = document.createElement("a");
+      link.href = url;
+      link.download = name;
+      link.click();
+      URL.revokeObjectURL(url);
+      setBackup("done");
+    } catch {
+      setBackup("failed");
+    }
+  }
 
   function save(patch: Partial<MojiMoriSettings>) {
     settings.mutate(patch);
@@ -187,6 +213,31 @@ export function MojiMoriSettingsPage() {
               </button>
             )}
           </section>
+
+          {user?.role === "admin" ? (
+            <section className="glass-panel moji-settings__panel">
+              <h2>{t("mojimori.settings.backup")}</h2>
+              <p className="moji-settings__lead">{t("mojimori.settings.backupHelp")}</p>
+              <button
+                type="button"
+                className="moji-btn"
+                disabled={backup === "loading"}
+                onClick={() => void downloadDatabase()}
+              >
+                <Download size={15} />
+                {backup === "loading"
+                  ? t("mojimori.settings.backupBusy")
+                  : t("mojimori.settings.backupDownload")}
+              </button>
+              {backup === "done" ? (
+                <p className="moji-settings__sync">{t("mojimori.settings.backupDone")}</p>
+              ) : backup === "failed" ? (
+                <p className="moji-settings__sync text-[#b4233a]">
+                  {t("mojimori.settings.backupFailed")}
+                </p>
+              ) : null}
+            </section>
+          ) : null}
         </div>
       )}
     </MojiMoriLayout>
@@ -258,113 +309,6 @@ function YesNo({
         { value: "false", label: no },
       ]}
     />
-  );
-}
-
-function useDesktopMenu() {
-  const [desktop, setDesktop] = useState(() =>
-    window.matchMedia("(hover: hover) and (pointer: fine)").matches,
-  );
-  useEffect(() => {
-    const media = window.matchMedia("(hover: hover) and (pointer: fine)");
-    const sync = () => setDesktop(media.matches);
-    sync();
-    media.addEventListener("change", sync);
-    return () => media.removeEventListener("change", sync);
-  }, []);
-  return desktop;
-}
-
-function FieldSelect({
-  value,
-  onChange,
-  options,
-}: {
-  value: string;
-  onChange: (value: string) => void;
-  options: { value: string; label: string }[];
-}) {
-  const desktop = useDesktopMenu();
-  if (!desktop) {
-    return (
-      <select
-        className="moji-user-field"
-        value={value}
-        onChange={(event) => onChange(event.target.value)}
-      >
-        {options.map((option) => (
-          <option key={option.value} value={option.value}>
-            {option.label}
-          </option>
-        ))}
-      </select>
-    );
-  }
-  return <DesktopSelect value={value} onChange={onChange} options={options} />;
-}
-
-function DesktopSelect({
-  value,
-  onChange,
-  options,
-}: {
-  value: string;
-  onChange: (value: string) => void;
-  options: { value: string; label: string }[];
-}) {
-  const [open, setOpen] = useState(false);
-  const root = useRef<HTMLDivElement>(null);
-  const current = options.find((option) => option.value === value) ?? options[0];
-
-  useEffect(() => {
-    if (!open) return;
-    function onPointer(event: PointerEvent) {
-      if (!root.current?.contains(event.target as Node)) setOpen(false);
-    }
-    function onKey(event: KeyboardEvent) {
-      if (event.key === "Escape") setOpen(false);
-    }
-    document.addEventListener("pointerdown", onPointer);
-    document.addEventListener("keydown", onKey);
-    return () => {
-      document.removeEventListener("pointerdown", onPointer);
-      document.removeEventListener("keydown", onKey);
-    };
-  }, [open]);
-
-  return (
-    <div ref={root} className={`moji-user-picker${open ? " is-open" : ""}`}>
-      <button
-        type="button"
-        className="moji-user-field moji-user-field--menu"
-        aria-haspopup="listbox"
-        aria-expanded={open}
-        onClick={() => setOpen((shown) => !shown)}
-      >
-        <span>{current?.label}</span>
-        <ChevronDown size={16} aria-hidden="true" />
-      </button>
-      {open ? (
-        <ul className="moji-user-menu" role="listbox">
-          {options.map((option) => (
-            <li key={option.value} role="presentation">
-              <button
-                type="button"
-                role="option"
-                aria-selected={option.value === value}
-                className={option.value === value ? "is-on" : undefined}
-                onClick={() => {
-                  onChange(option.value);
-                  setOpen(false);
-                }}
-              >
-                {option.label}
-              </button>
-            </li>
-          ))}
-        </ul>
-      ) : null}
-    </div>
   );
 }
 

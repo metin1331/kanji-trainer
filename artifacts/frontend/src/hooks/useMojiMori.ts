@@ -578,3 +578,67 @@ export function useUnburnMojiMori() {
     onSuccess: () => queryClient.invalidateQueries({ queryKey: ["mojimori"] }),
   });
 }
+
+/** Progress fields saved before a manual stage change, so it can be undone. */
+export type MojiMoriStageSnapshot = {
+  subjectId: number;
+  row: {
+    srsStage: number;
+    unlockedAt: string | null;
+    startedAt: string | null;
+    passedAt: string | null;
+    burnedAt: string | null;
+    availableAt: string | null;
+    incorrectCount: number;
+  } | null;
+};
+
+export function useMojiMoriReviewList() {
+  return useQuery({
+    queryKey: ["mojimori-review-list"] as const,
+    queryFn: async () => {
+      const res = await apiFetch("/api/mojimori/review-list");
+      return parseJson<{
+        subjects: MojiMoriSubjectSummary[];
+        /** Combined meaning + reading answers per subject id: [correct, total]. */
+        answers: Record<string, [number, number]>;
+      }>(res);
+    },
+    staleTime: 0,
+    refetchOnWindowFocus: false,
+  });
+}
+
+/** Stage up by one (no srsStage) or set every id to srsStage. */
+export function useChangeMojiMoriStages() {
+  const queryClient = useQueryClient();
+  return useMutation({
+    mutationFn: async (body: { ids: number[]; srsStage?: number }) => {
+      const res = await apiFetch("/api/mojimori/stages/bulk", {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify(body),
+      });
+      return parseJson<{
+        snapshots: MojiMoriStageSnapshot[];
+        subjects: MojiMoriSubjectSummary[];
+      }>(res);
+    },
+    onSuccess: () => queryClient.invalidateQueries({ queryKey: ["mojimori"] }),
+  });
+}
+
+export function useRestoreMojiMoriStages() {
+  const queryClient = useQueryClient();
+  return useMutation({
+    mutationFn: async (snapshots: MojiMoriStageSnapshot[]) => {
+      const res = await apiFetch("/api/mojimori/stages/restore", {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ snapshots }),
+      });
+      return parseJson<{ subjects: MojiMoriSubjectSummary[] }>(res);
+    },
+    onSuccess: () => queryClient.invalidateQueries({ queryKey: ["mojimori"] }),
+  });
+}

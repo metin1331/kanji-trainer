@@ -205,12 +205,15 @@ export function LevelSubjectCard({
   showBar = true,
   className,
   onOpen,
+  above,
 }: {
   subject: MojiMoriSubjectSummary;
   caption?: boolean;
   showBar?: boolean;
   className?: string;
   onOpen?: (subject: MojiMoriSubjectSummary) => void;
+  /** Small label shown over the tile (e.g. the SRS stage). */
+  above?: ReactNode;
 }) {
   return (
     <SubjectLink
@@ -218,6 +221,9 @@ export function LevelSubjectCard({
       onOpen={onOpen}
       className={`flex w-max max-w-full flex-col items-center${className ? ` ${className}` : ""}`}
     >
+      {above ? (
+        <span className="mb-2 flex flex-col items-center gap-0.5">{above}</span>
+      ) : null}
       <ProgressSquare subject={subject} size="sm" showBar={showBar} />
       {caption ? (
         <span className="mt-2 flex flex-col items-center gap-0.5">

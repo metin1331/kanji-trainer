@@ -223,9 +223,14 @@ export function MojiMoriStudyWidgets({
       <section className="grid gap-3 sm:grid-cols-2">
         <TodaysLessonsWidget lessons={study.lessons} />
         <div className="glass-panel moji-reviews-widget p-5">
-          <h2 className="text-lg font-semibold sm:text-base">
-            {t("mojimori.study.reviewsTitle")}
-          </h2>
+          <div className="flex items-start justify-between gap-2">
+            <h2 className="text-lg font-semibold sm:text-base">
+              {t("mojimori.study.reviewsTitle")}
+            </h2>
+            <Link href="/mojimori/reviews/list" className="moji-btn moji-reviews-widget__open">
+              {t("mojimori.study.openReviewList")}
+            </Link>
+          </div>
           <div className="pt-3"></div>
           <div className="moji-queue-count">
             <p className="moji-reviews-widget__count">{study.reviews.due}</p>

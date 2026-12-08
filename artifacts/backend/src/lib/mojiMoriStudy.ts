@@ -898,6 +898,7 @@ export async function extraQueue(userId: number, mode: ExtraMode) {
 
 const CUSTOM_TYPES = ["radical", "kanji", "vocabulary"] as const;
 const CUSTOM_MODES = ["meaning", "reading", "drawing"] as const;
+const CUSTOM_POOLS = ["recent-lessons", "recent-mistakes", "bookmarks", "leeches"] as const;
 const CUSTOM_SORTS = [
   "review-oldest",
   "review-newest",
@@ -914,6 +915,7 @@ const CUSTOM_SORTS = [
 export type CustomStudyConfig = {
   types: Array<(typeof CUSTOM_TYPES)[number]>;
   modes: Array<(typeof CUSTOM_MODES)[number]>;
+  pools: Array<(typeof CUSTOM_POOLS)[number]>;
   stages: number[];
   levelMin: number | null;
   levelMax: number | null;
@@ -952,6 +954,11 @@ export function parseCustomStudyConfig(body: unknown): CustomStudyConfig | null 
       ))]
     : [];
   if (types.length === 0 || modes.length === 0) return null;
+  const pools = Array.isArray(raw.pools)
+    ? [...new Set(raw.pools.filter((item): item is (typeof CUSTOM_POOLS)[number] =>
+        CUSTOM_POOLS.includes(item as (typeof CUSTOM_POOLS)[number]),
+      ))]
+    : [];
   const stages = Array.isArray(raw.stages)
     ? [...new Set(raw.stages.map(Number).filter((stage) => Number.isInteger(stage) && stage >= 1 && stage <= COMPLETED_STAGE))]
     : [];
@@ -983,6 +990,7 @@ export function parseCustomStudyConfig(body: unknown): CustomStudyConfig | null 
   return {
     types,
     modes,
+    pools,
     stages,
     levelMin,
     levelMax,
@@ -1072,6 +1080,19 @@ export async function customQueue(userId: number, config: CustomStudyConfig) {
     )
     .groupBy(mojiMoriReviewsTable.subjectId);
   const bySubject = new Map(stats.map((row) => [row.subjectId, row]));
+  const mistakeIds = config.pools.includes("recent-mistakes")
+    ? new Set((await recentMistakes(userId)).map((item) => item.subjectId))
+    : null;
+  const bookmarkIds = config.pools.includes("bookmarks")
+    ? new Set(
+        (
+          await db
+            .select({ subjectId: mojiMoriBookmarksTable.subjectId })
+            .from(mojiMoriBookmarksTable)
+            .where(eq(mojiMoriBookmarksTable.userId, userId))
+        ).map((mark) => mark.subjectId),
+      )
+    : null;
   const now = Date.now();
   const dayAgo = now - 24 * 60 * 60 * 1000;
   const eligible = rows.flatMap((row) => {
@@ -1097,6 +1118,16 @@ export async function customQueue(userId: number, config: CustomStudyConfig) {
         ? drawableKanji(row.characters).length > 0
         : row.objectType === "vocabulary" && (row.componentSubjectIds?.length ?? 0) > 0);
     if (!canMean && !canRead && !canDraw) return [];
+    if (config.pools.length > 0) {
+      const wrongs = (row.meaningIncorrect ?? 0) + (row.readingIncorrect ?? 0);
+      const listed = config.pools.some((pool) => {
+        if (pool === "recent-lessons") return stage >= 1 && stage <= 4;
+        if (pool === "leeches") return stage >= 1 && stage < COMPLETED_STAGE && wrongs >= LEECH_WRONGS;
+        if (pool === "recent-mistakes") return mistakeIds?.has(row.id) === true;
+        return bookmarkIds?.has(row.id) === true;
+      });
+      if (!listed) return [];
+    }
     if (config.stages.length > 0 && !config.stages.includes(stage)) return [];
     if (config.levelMin != null && row.level < config.levelMin) return [];
     if (config.levelMax != null && row.level > config.levelMax) return [];

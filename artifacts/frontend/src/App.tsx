@@ -33,6 +33,7 @@ import { MojiMoriSeeAllPage } from "@/pages/mojimori/MojiMoriSeeAllPage";
 import { MojiMoriLevelDetailPage } from "@/pages/mojimori/MojiMoriLevelDetailPage";
 import { MojiMoriTypeIndexPage } from "@/pages/mojimori/MojiMoriTypeIndexPage";
 import { MojiMoriSearchPage } from "@/pages/mojimori/MojiMoriSearchPage";
+import { MojiMoriReviewListPage } from "@/pages/mojimori/MojiMoriReviewListPage";
 import { MojiMoriLessonPage, MojiMoriReviewPage, MojiMoriExtraPage } from "@/pages/mojimori/MojiMoriStudyPage";
 import { MojiMoriLessonPickerPage } from "@/pages/mojimori/MojiMoriLessonPickerPage";
 import { MojiMoriSettingsPage } from "@/pages/mojimori/MojiMoriSettingsPage";
@@ -104,6 +105,7 @@ function AppRoutes() {
         <Route path="/mojimori/settings" component={MojiMoriSettingsPage} />
         <Route path="/mojimori/lessons/picker" component={MojiMoriLessonPickerPage} />
         <Route path="/mojimori/lessons" component={MojiMoriLessonPage} />
+        <Route path="/mojimori/reviews/list" component={MojiMoriReviewListPage} />
         <Route path="/mojimori/reviews" component={MojiMoriReviewPage} />
         <Route path="/mojimori/extra" component={MojiMoriExtraPage} />
         <Route path="/mojimori/levels/:n/:type" component={MojiMoriSeeAllPage} />
