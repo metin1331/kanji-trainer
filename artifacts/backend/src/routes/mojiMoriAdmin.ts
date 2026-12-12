@@ -36,7 +36,13 @@ function primaryOf<T extends { primary: boolean }>(items: T[]): T | undefined {
   return items.find((item) => item.primary) ?? items[0];
 }
 
-type KanjiRef = { id: number; characters: string; level: number };
+type KanjiRef = {
+  id: number;
+  characters: string;
+  level: number;
+  primaryMeaning: string;
+  readings: { reading: string; type?: string; primary: boolean }[];
+};
 
 /** Kanji cards for each kanji in the word, in word order. */
 async function kanjiFor(exec: Executor, characters: string) {
@@ -47,6 +53,8 @@ async function kanjiFor(exec: Executor, characters: string) {
       id: mojiMoriSubjectsTable.id,
       characters: mojiMoriSubjectsTable.characters,
       level: mojiMoriSubjectsTable.level,
+      meanings: mojiMoriSubjectsTable.meanings,
+      readings: mojiMoriSubjectsTable.readings,
     })
     .from(mojiMoriSubjectsTable)
     .where(
@@ -59,7 +67,13 @@ async function kanjiFor(exec: Executor, characters: string) {
   const byChar = new Map<string, KanjiRef>();
   for (const row of rows) {
     if (row.characters && !byChar.has(row.characters)) {
-      byChar.set(row.characters, { id: row.id, characters: row.characters, level: row.level });
+      byChar.set(row.characters, {
+        id: row.id,
+        characters: row.characters,
+        level: row.level,
+        primaryMeaning: primaryOf(row.meanings)?.meaning ?? "",
+        readings: row.readings.map((r) => ({ reading: r.reading, type: r.type, primary: r.primary })),
+      });
     }
   }
   return {

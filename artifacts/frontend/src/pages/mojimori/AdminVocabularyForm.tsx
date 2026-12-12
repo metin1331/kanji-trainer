@@ -1,9 +1,12 @@
 import { useEffect, useRef, useState, type ReactNode } from "react";
 import { createPortal } from "react-dom";
-import { Plus, Trash2, X } from "lucide-react";
+import { Check, ClipboardCopy, Plus, Sparkles, Trash2, X } from "lucide-react";
 import { isRomaji, toKana } from "wanakana";
 import { useTranslation } from "../../i18n/I18nProvider";
+import { useConfirm } from "../../components/ConfirmProvider";
+import { buildVocabPrompt, parseVocabImport, type VocabImport } from "../../lib/vocabImport";
 import {
+  fetchAdminVocabulary,
   useAdminKanjiCheck,
   useAdminVocabularyDetail,
   useSaveAdminVocabulary,
@@ -78,6 +81,11 @@ export function AdminVocabularyForm({ id, onClose }: { id: number | null; onClos
   const [posText, setPosText] = useState("");
   const [charactersDraft, setCharactersDraft] = useState("");
   const [error, setError] = useState<string | null>(null);
+  const confirm = useConfirm();
+  // A new word takes the highest level of its kanji until a level is typed or imported.
+  const [levelAuto, setLevelAuto] = useState(id == null);
+  const [positionTouched, setPositionTouched] = useState(false);
+  const [importNote, setImportNote] = useState<{ ok: boolean; text: string } | null>(null);
 
   useEffect(() => {
     if (form || !detail.data) return;
@@ -98,10 +106,19 @@ export function AdminVocabularyForm({ id, onClose }: { id: number | null; onClos
   const missing = checkCurrent ? check.data!.missing : [];
   const duplicateId = checkCurrent ? check.data!.duplicateId : null;
   const noKanji = checkCurrent && check.data!.kanji.length === 0 && missing.length === 0;
+  const kanji = checkCurrent ? check.data!.kanji : [];
+  const autoLevel = kanji.length ? Math.max(...kanji.map((item) => item.level)) : null;
+
+  useEffect(() => {
+    if (levelAuto && autoLevel != null) {
+      setForm((current) => (current && current.level !== autoLevel ? { ...current, level: autoLevel } : current));
+    }
+  }, [levelAuto, autoLevel]);
 
   useEffect(() => {
     function onKey(event: KeyboardEvent) {
-      if (event.key === "Escape") onClose();
+      // The confirm dialog handles its own Escape.
+      if (event.key === "Escape" && !document.querySelector("[role=alertdialog]")) onClose();
     }
     window.addEventListener("keydown", onKey);
     return () => window.removeEventListener("keydown", onKey);
@@ -111,16 +128,73 @@ export function AdminVocabularyForm({ id, onClose }: { id: number | null; onClos
     setForm((current) => (current ? { ...current, ...next } : current));
   }
 
-  const blocked = !form || !charactersDraft.trim() || !checkCurrent || missing.length > 0 || duplicateId != null || noKanji;
+  // Creating a word that exists turns into an update of that word, after a confirm.
+  const updatesExisting = id == null && duplicateId != null;
+  const blocked =
+    !form || !charactersDraft.trim() || !checkCurrent || missing.length > 0 || (duplicateId != null && id != null) || noKanji;
+
+  function applyImport(value: VocabImport) {
+    if (value.characters) setCharactersDraft(value.characters);
+    if (value.partsOfSpeech) setPosText(value.partsOfSpeech.join(", "));
+    if (value.level != null) setLevelAuto(false);
+    if (value.lessonPosition != null) setPositionTouched(true);
+    setForm((current) => {
+      if (!current) return current;
+      const next = { ...current };
+      for (const key of Object.keys(value) as (keyof VocabImport)[]) {
+        if (key === "characters" || value[key] === undefined) continue;
+        (next as Record<string, unknown>)[key] = value[key];
+      }
+      if (!next.meanings.length) next.meanings = EMPTY.meanings;
+      if (!next.readings.length) next.readings = EMPTY.readings;
+      return next;
+    });
+  }
+
+  function importText(raw: string) {
+    if (!raw.trim()) return false;
+    const result = parseVocabImport(raw);
+    if (!result.ok) {
+      setImportNote({ ok: false, text: t(`mojimori.admin.import.${result.error}`) });
+      return false;
+    }
+    applyImport(result.value);
+    setImportNote({ ok: true, text: t("mojimori.admin.import.filled") });
+    return true;
+  }
 
   async function submit() {
     if (!form || blocked) return;
     setError(null);
     const characters = charactersDraft.trim();
+    let targetId = id;
+    let level = form.level;
+    let lessonPosition = form.lessonPosition;
+    let slug = id == null || characters !== (detail.data?.characters ?? "") ? characters : form.slug;
+    if (updatesExisting) {
+      const ok = await confirm({
+        title: t("mojimori.admin.existsTitle"),
+        message: t("mojimori.admin.existsMessage", { word: characters, id: duplicateId! }),
+        confirmLabel: t("mojimori.admin.updateExisting"),
+      });
+      if (!ok) return;
+      try {
+        const existing = await fetchAdminVocabulary(duplicateId!);
+        targetId = existing.id;
+        slug = existing.slug;
+        if (levelAuto) level = existing.level;
+        if (!positionTouched) lessonPosition = existing.lessonPosition;
+      } catch (err) {
+        setError(err instanceof Error ? err.message : t("mojimori.admin.saveFailed"));
+        return;
+      }
+    }
     const input: AdminVocabInput = {
       ...form,
       characters,
-      slug: id == null || characters !== (detail.data?.characters ?? "") ? characters : form.slug,
+      level,
+      lessonPosition,
+      slug,
       partsOfSpeech: posText
         .split(",")
         .map((item) => item.trim())
@@ -128,7 +202,7 @@ export function AdminVocabularyForm({ id, onClose }: { id: number | null; onClos
       readings: form.readings.map((item) => ({ ...item, reading: kanaOf(item.reading) })),
     };
     try {
-      await save.mutateAsync({ id, input });
+      await save.mutateAsync({ id: targetId, input });
       onClose();
     } catch (err) {
       setError(err instanceof Error ? err.message : t("mojimori.admin.saveFailed"));
@@ -171,6 +245,12 @@ export function AdminVocabularyForm({ id, onClose }: { id: number | null; onClos
               void submit();
             }}
           >
+            <AiImport
+              prompt={buildVocabPrompt(charactersDraft, kanji)}
+              note={importNote}
+              onImport={importText}
+            />
+
             <section className="moji-admin-form__section">
               <h3>{t("mojimori.admin.sectionWord")}</h3>
               <div className="moji-admin-form__grid">
@@ -191,7 +271,10 @@ export function AdminVocabularyForm({ id, onClose }: { id: number | null; onClos
                     max={60}
                     required
                     value={form.level}
-                    onChange={(event) => patch({ level: Number(event.target.value) })}
+                    onChange={(event) => {
+                      setLevelAuto(false);
+                      patch({ level: Number(event.target.value) });
+                    }}
                   />
                 </Field>
                 <Field label={t("mojimori.admin.lessonPosition")}>
@@ -200,17 +283,26 @@ export function AdminVocabularyForm({ id, onClose }: { id: number | null; onClos
                     type="number"
                     min={0}
                     value={form.lessonPosition}
-                    onChange={(event) => patch({ lessonPosition: Number(event.target.value) })}
+                    onChange={(event) => {
+                      setPositionTouched(true);
+                      patch({ lessonPosition: Number(event.target.value) });
+                    }}
                   />
                 </Field>
               </div>
               <KanjiCheck
                 loading={!checkCurrent && charactersDraft.trim().length > 0}
-                kanji={checkCurrent ? check.data!.kanji : []}
+                kanji={kanji}
                 missing={missing}
                 duplicateId={duplicateId}
+                updatesExisting={updatesExisting}
                 noKanji={!!noKanji}
               />
+              {levelAuto && updatesExisting ? (
+                <p className="moji-admin-form__muted">{t("mojimori.admin.levelKept")}</p>
+              ) : levelAuto && autoLevel != null ? (
+                <p className="moji-admin-form__muted">{t("mojimori.admin.levelAuto", { n: autoLevel })}</p>
+              ) : null}
             </section>
 
             <section className="moji-admin-form__section">
@@ -287,9 +379,11 @@ export function AdminVocabularyForm({ id, onClose }: { id: number | null; onClos
               <button type="submit" className="moji-btn-primary" disabled={blocked || save.isPending}>
                 {save.isPending
                   ? t("mojimori.admin.saving")
-                  : id == null
-                    ? t("mojimori.admin.create")
-                    : t("mojimori.admin.save")}
+                  : id != null
+                    ? t("mojimori.admin.save")
+                    : updatesExisting
+                      ? t("mojimori.admin.updateWord")
+                      : t("mojimori.admin.create")}
               </button>
             </div>
           </form>
@@ -319,12 +413,14 @@ function KanjiCheck({
   kanji,
   missing,
   duplicateId,
+  updatesExisting,
   noKanji,
 }: {
   loading: boolean;
   kanji: { id: number; characters: string | null; level: number }[];
   missing: string[];
   duplicateId: number | null;
+  updatesExisting: boolean;
   noKanji: boolean;
 }) {
   const { t } = useTranslation();
@@ -352,7 +448,9 @@ function KanjiCheck({
         <p className="moji-admin__error">{t("mojimori.admin.missingKanji", { kanji: missing.join(" ") })}</p>
       ) : null}
       {noKanji ? <p className="moji-admin__error">{t("mojimori.admin.needsKanji")}</p> : null}
-      {duplicateId != null ? (
+      {duplicateId != null && updatesExisting ? (
+        <p className="moji-admin-form__notice">{t("mojimori.admin.existsNotice", { id: duplicateId })}</p>
+      ) : duplicateId != null ? (
         <p className="moji-admin__error">{t("mojimori.admin.duplicate", { id: duplicateId })}</p>
       ) : null}
     </div>
@@ -554,5 +652,119 @@ function SentenceRows({ rows, onChange }: { rows: AdminVocabSentence[]; onChange
       ))}
       <AddRow label={t("mojimori.admin.addSentence")} onClick={() => onChange([...rows, { ja: "", en: "" }])} />
     </div>
+  );
+}
+
+async function copyText(text: string): Promise<boolean> {
+  try {
+    await navigator.clipboard.writeText(text);
+    return true;
+  } catch {
+    // Older browsers: copy through a hidden text box.
+    const box = document.createElement("textarea");
+    box.value = text;
+    box.setAttribute("readonly", "");
+    box.style.position = "fixed";
+    box.style.opacity = "0";
+    document.body.appendChild(box);
+    box.select();
+    box.setSelectionRange(0, text.length);
+    const ok = document.execCommand("copy");
+    box.remove();
+    return ok;
+  }
+}
+
+/** Copy a prompt for an AI agent, then paste its reply to fill the form. */
+function AiImport({
+  prompt,
+  note,
+  onImport,
+}: {
+  prompt: string;
+  note: { ok: boolean; text: string } | null;
+  onImport: (raw: string) => boolean;
+}) {
+  const { t } = useTranslation();
+  const [copied, setCopied] = useState<"idle" | "done" | "failed">("idle");
+  const [showPrompt, setShowPrompt] = useState(false);
+  const [draft, setDraft] = useState("");
+
+  useEffect(() => {
+    if (copied === "idle") return;
+    const timer = window.setTimeout(() => setCopied("idle"), 1800);
+    return () => window.clearTimeout(timer);
+  }, [copied]);
+
+  return (
+    <section className="moji-admin-form__section moji-admin-ai">
+      <h3>
+        <Sparkles size={16} aria-hidden="true" />
+        {t("mojimori.admin.import.title")}
+      </h3>
+      <ol className="moji-admin-ai__steps">
+        <li>{t("mojimori.admin.import.step1")}</li>
+        <li>{t("mojimori.admin.import.step2")}</li>
+        <li>{t("mojimori.admin.import.step3")}</li>
+      </ol>
+      <div className="moji-admin-ai__actions">
+        <button
+          type="button"
+          className="moji-btn"
+          onClick={async () => {
+            const ok = await copyText(prompt);
+            setCopied(ok ? "done" : "failed");
+            if (!ok) setShowPrompt(true);
+          }}
+        >
+          {copied === "done" ? <Check size={15} /> : <ClipboardCopy size={15} />}
+          {copied === "done" ? t("mojimori.admin.import.copied") : t("mojimori.admin.import.copy")}
+        </button>
+        <button type="button" className="moji-admin-form__add" onClick={() => setShowPrompt((open) => !open)}>
+          {showPrompt ? t("mojimori.admin.import.hidePrompt") : t("mojimori.admin.import.showPrompt")}
+        </button>
+      </div>
+      {copied === "failed" ? <p className="moji-admin__error">{t("mojimori.admin.import.copyFailed")}</p> : null}
+      {showPrompt ? (
+        <textarea
+          className="moji-user-field moji-admin-ai__prompt"
+          readOnly
+          rows={8}
+          value={prompt}
+          onFocus={(event) => event.currentTarget.select()}
+        />
+      ) : null}
+      <textarea
+        className="moji-user-field moji-admin-ai__paste"
+        rows={3}
+        value={draft}
+        placeholder={t("mojimori.admin.import.pastePlaceholder")}
+        onChange={(event) => setDraft(event.target.value)}
+        onPaste={(event) => {
+          const pasted = event.clipboardData.getData("text");
+          if (pasted && onImport(pasted)) {
+            event.preventDefault();
+            setDraft("");
+          }
+        }}
+      />
+      <div className="moji-admin-ai__actions">
+        <button
+          type="button"
+          className="moji-btn"
+          disabled={!draft.trim()}
+          onClick={() => {
+            if (onImport(draft)) setDraft("");
+          }}
+        >
+          {t("mojimori.admin.import.fill")}
+        </button>
+        {note ? (
+          <span className={note.ok ? "moji-admin-form__notice" : "moji-admin__error"} role="status">
+            {note.text}
+          </span>
+        ) : null}
+      </div>
+    </section>
   );
 }

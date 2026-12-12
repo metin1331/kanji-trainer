@@ -48,6 +48,7 @@ export type AdminKanjiRef = {
   level: number;
   primaryMeaning?: string;
   primaryReading?: string;
+  readings?: { reading: string; type?: string; primary: boolean }[];
 };
 
 export type AdminVocabDetail = AdminVocabInput & {
@@ -94,10 +95,14 @@ export function useAdminVocabulary(params: AdminVocabListParams) {
   });
 }
 
+export async function fetchAdminVocabulary(id: number): Promise<AdminVocabDetail> {
+  return parseJson<AdminVocabDetail>(await apiFetch(`${BASE}/${id}`));
+}
+
 export function useAdminVocabularyDetail(id: number | null) {
   return useQuery({
     queryKey: ["mojimori-admin", "vocabulary-detail", id] as const,
-    queryFn: async () => parseJson<AdminVocabDetail>(await apiFetch(`${BASE}/${id}`)),
+    queryFn: () => fetchAdminVocabulary(id!),
     enabled: id != null,
     staleTime: 0,
   });
