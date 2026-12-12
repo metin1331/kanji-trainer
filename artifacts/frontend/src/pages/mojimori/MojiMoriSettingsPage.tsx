@@ -12,6 +12,7 @@ import {
 } from "../../hooks/useMojiMori";
 import { MojiMoriLayout } from "./MojiMoriLayout";
 import { FieldSelect } from "./MojiFieldSelect";
+import { AdminVocabularyPanel } from "./AdminVocabularyPanel";
 
 const BATCHES = [3, 4, 5, 6, 7, 8, 9, 10];
 
@@ -238,6 +239,7 @@ export function MojiMoriSettingsPage() {
               ) : null}
             </section>
           ) : null}
+          {user?.role === "admin" ? <AdminVocabularyPanel /> : null}
         </div>
       )}
     </MojiMoriLayout>

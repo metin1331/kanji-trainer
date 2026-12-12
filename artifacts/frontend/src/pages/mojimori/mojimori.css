@@ -6459,3 +6459,421 @@ a.moji-subject-link {
 .moji-review-list__toolbar .moji-review-list__show {
   width: 8.5rem;
 }
+
+/* Admin: vocabulary table */
+.moji-admin {
+  min-width: 0;
+  padding-bottom: 0.9rem;
+}
+
+.moji-admin__head {
+  display: flex;
+  align-items: flex-start;
+  justify-content: space-between;
+  gap: 1rem;
+}
+
+.moji-admin__head .moji-btn {
+  flex: none;
+}
+
+.moji-admin__filters {
+  display: flex;
+  gap: 0.6rem;
+  margin-bottom: 0.75rem;
+}
+
+.moji-admin__search {
+  position: relative;
+  flex: 1;
+  min-width: 0;
+}
+
+.moji-admin__search svg {
+  position: absolute;
+  top: 50%;
+  left: 0.7rem;
+  transform: translateY(-50%);
+  color: var(--color-muted);
+  pointer-events: none;
+}
+
+.moji-admin__search .moji-user-field {
+  padding-left: 2.1rem;
+}
+
+.moji-admin__level {
+  flex: none;
+  width: 10rem;
+}
+
+.moji-admin__table-wrap {
+  overflow-x: auto;
+  border: 1px solid var(--color-line);
+  border-radius: 10px;
+}
+
+.moji-admin__table {
+  width: 100%;
+  border-collapse: collapse;
+  font-size: 0.86rem;
+  color: var(--color-ink);
+}
+
+.moji-admin__table th {
+  padding: 0.55rem 0.7rem;
+  border-bottom: 1px solid var(--color-line);
+  background: var(--color-chip);
+  color: var(--color-muted);
+  font-size: 0.7rem;
+  font-weight: 700;
+  letter-spacing: 0.04em;
+  text-align: left;
+  text-transform: uppercase;
+  white-space: nowrap;
+}
+
+.moji-admin__table td {
+  padding: 0.5rem 0.7rem;
+  border-bottom: 1px solid var(--color-line);
+  vertical-align: middle;
+}
+
+.moji-admin__table tbody tr {
+  cursor: pointer;
+}
+
+.moji-admin__table tbody tr:last-child td {
+  border-bottom: 0;
+}
+
+.moji-admin__table tbody tr:hover {
+  background: var(--color-vocabulary-soft);
+}
+
+.moji-admin__id {
+  color: var(--color-muted);
+  font-variant-numeric: tabular-nums;
+}
+
+.moji-admin__reading {
+  white-space: nowrap;
+}
+
+.moji-admin__word {
+  font-size: 1.05rem;
+  font-weight: 600;
+  white-space: nowrap;
+}
+
+.moji-admin__meaning {
+  display: block;
+  font-weight: 600;
+}
+
+.moji-admin__more,
+.moji-admin__pos {
+  display: block;
+  max-width: 16rem;
+  overflow: hidden;
+  color: var(--color-muted);
+  font-size: 0.78rem;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.moji-admin__actions {
+  white-space: nowrap;
+  text-align: right;
+}
+
+.moji-admin__icon {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  width: 2rem;
+  height: 2rem;
+  border: 0;
+  border-radius: 8px;
+  background: transparent;
+  color: var(--color-text-secondary);
+  cursor: pointer;
+}
+
+.moji-admin__icon:hover:not(:disabled) {
+  background: var(--color-line);
+  color: var(--color-ink);
+}
+
+.moji-admin__icon--danger:hover:not(:disabled) {
+  background: rgba(220, 38, 38, 0.12);
+  color: #dc2626;
+}
+
+.moji-admin__icon:disabled {
+  opacity: 0.35;
+  cursor: default;
+}
+
+.moji-admin__empty {
+  margin: 0;
+  padding: 1.25rem;
+  color: var(--color-muted);
+  font-size: 0.875rem;
+  text-align: center;
+}
+
+.moji-admin__error {
+  margin: 0.4rem 0 0;
+  color: #dc2626;
+  font-size: 0.82rem;
+}
+
+.moji-admin__pager {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 0.75rem;
+  margin-top: 0.6rem;
+  color: var(--color-text-secondary);
+  font-size: 0.82rem;
+  font-variant-numeric: tabular-nums;
+}
+
+.moji-admin__pager > div {
+  display: flex;
+  align-items: center;
+  gap: 0.35rem;
+}
+
+@media (max-width: 720px) {
+  .moji-admin__head {
+    flex-direction: column;
+    gap: 0.25rem;
+  }
+
+  .moji-admin__head .moji-btn {
+    margin-bottom: 0.75rem;
+  }
+
+  .moji-admin__filters {
+    flex-direction: column;
+  }
+
+  .moji-admin__level {
+    width: 100%;
+  }
+}
+
+/* Admin: vocabulary form */
+@media (min-width: 640px) {
+  .mm-custom-modal.moji-admin-form.modal-sheet {
+    width: min(46rem, 100%);
+    max-width: 46rem;
+  }
+}
+
+.moji-admin-form__section {
+  display: grid;
+  gap: 0.75rem;
+  padding-top: 0.9rem;
+  border-top: 1px solid var(--color-line);
+}
+
+.moji-admin-form__section:first-child {
+  padding-top: 0;
+  border-top: 0;
+}
+
+.moji-admin-form .moji-admin-form__section > h3 {
+  margin: 0;
+  color: var(--color-ink);
+  font-size: 1rem;
+  letter-spacing: 0;
+  text-transform: none;
+}
+
+.moji-admin-form__grid {
+  display: grid;
+  grid-template-columns: minmax(0, 2fr) minmax(0, 1fr) minmax(0, 1fr);
+  gap: 0.6rem;
+}
+
+.moji-admin-form__field {
+  display: grid;
+  gap: 0.3rem;
+  min-width: 0;
+}
+
+.moji-admin-form .moji-admin-form__field > span,
+.moji-admin-form__label {
+  display: block;
+  margin: 0;
+  color: var(--color-muted);
+  font-size: 0.72rem;
+  font-weight: 700;
+  letter-spacing: 0.04em;
+  text-transform: uppercase;
+}
+
+.moji-admin-form__characters {
+  font-size: 1.15rem;
+}
+
+.moji-admin-form__text {
+  resize: vertical;
+  line-height: 1.45;
+}
+
+.moji-admin-form__muted {
+  margin: 0;
+  color: var(--color-muted);
+  font-size: 0.8rem;
+}
+
+.moji-admin-form__kanji {
+  display: grid;
+  gap: 0.35rem;
+}
+
+.moji-admin-form__chips {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.4rem;
+  min-height: 2.25rem;
+}
+
+.moji-admin-chip {
+  display: inline-flex;
+  align-items: baseline;
+  gap: 0.3rem;
+  padding: 0.3rem 0.6rem;
+  border-radius: 8px;
+  background: var(--color-kanji);
+  color: #fff;
+  font-size: 1.15rem;
+  font-weight: 600;
+}
+
+.moji-admin-chip small {
+  font-size: 0.7rem;
+  opacity: 0.85;
+}
+
+.moji-admin-chip.is-missing {
+  border: 1.5px dashed #dc2626;
+  background: rgba(220, 38, 38, 0.08);
+  color: #dc2626;
+}
+
+.moji-admin-form__rows {
+  display: grid;
+  gap: 0.45rem;
+}
+
+.moji-admin-form__row {
+  display: flex;
+  align-items: center;
+  gap: 0.5rem;
+}
+
+.moji-admin-form__row > .moji-user-field {
+  flex: 1;
+  min-width: 0;
+}
+
+.moji-admin-form__tools {
+  display: flex;
+  flex: none;
+  align-items: center;
+  gap: 0.6rem;
+  color: var(--color-text-secondary);
+  font-size: 0.8rem;
+}
+
+.moji-admin-form__tools input[type="radio"],
+.moji-admin-form__tools input[type="checkbox"] {
+  appearance: auto;
+  -webkit-appearance: auto;
+  width: 1rem;
+  height: 1rem;
+  margin: 0;
+  accent-color: var(--color-kanji-dark);
+}
+
+.moji-admin-form__tools label {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.25rem;
+  cursor: pointer;
+}
+
+.moji-admin-form__select {
+  width: 7.5rem;
+}
+
+.moji-admin-form__sentence {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) auto;
+  gap: 0.4rem 0.5rem;
+  padding: 0.6rem;
+  border: 1px solid var(--color-line);
+  border-radius: 10px;
+}
+
+.moji-admin-form__sentence > .moji-user-field:nth-child(2) {
+  grid-column: 1;
+}
+
+.moji-admin-form__sentence > button {
+  grid-row: 1 / span 2;
+  grid-column: 2;
+  align-self: center;
+}
+
+.moji-admin-form__add {
+  display: inline-flex;
+  align-items: center;
+  justify-self: start;
+  gap: 0.3rem;
+  padding: 0.3rem 0.1rem;
+  border: 0;
+  background: transparent;
+  color: var(--color-kanji-dark);
+  font-size: 0.84rem;
+  font-weight: 600;
+  cursor: pointer;
+}
+
+.moji-admin-form__footer {
+  position: sticky;
+  bottom: 0;
+  display: flex;
+  justify-content: flex-end;
+  gap: 0.5rem;
+  padding: 0.75rem 0 0.25rem;
+  border-top: 1px solid var(--color-line);
+  background: var(--color-menu-bg);
+}
+
+@media (max-width: 639px) {
+  .moji-admin-form__grid {
+    grid-template-columns: minmax(0, 1fr) minmax(0, 1fr);
+  }
+
+  .moji-admin-form__field.is-wide {
+    grid-column: 1 / -1;
+  }
+
+  .moji-admin-form__row {
+    flex-wrap: wrap;
+  }
+
+  .moji-admin-form__row > .moji-user-field {
+    flex-basis: 100%;
+  }
+
+  .moji-admin-form__tools {
+    margin-left: auto;
+  }
+}

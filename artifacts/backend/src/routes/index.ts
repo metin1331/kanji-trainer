@@ -11,6 +11,7 @@ import studyActivityRouter from "./studyActivity";
 import categoriesRouter from "./categories";
 import pinnedWordsRouter from "./pinnedWords";
 import mojiMoriRouter from "./mojiMori";
+import mojiMoriAdminRouter from "./mojiMoriAdmin";
 
 const router: IRouter = Router();
 
@@ -28,6 +29,7 @@ protectedRouter.use(studyActivityRouter);
 protectedRouter.use(categoriesRouter);
 protectedRouter.use(pinnedWordsRouter);
 protectedRouter.use(mojiMoriRouter);
+protectedRouter.use(mojiMoriAdminRouter);
 
 router.use(protectedRouter);
 
