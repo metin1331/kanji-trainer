@@ -396,11 +396,15 @@ export function useQuizToastAnchor(active: boolean, token: string) {
   }, [active, token]);
 }
 
+/**
+ * Tints the status bar at the top with the card colour (theme-color).
+ * The page background is left alone: iPhone Safari colours its bottom
+ * address bar from it, and that bar should stay neutral.
+ */
 export function useQuizStageChrome(active: boolean, token: string) {
   useEffect(() => {
     if (!active) return;
     const root = document.documentElement;
-    const body = document.body;
     const apply = () => {
       const current = document.querySelector<HTMLElement>(
         ".mm-quiz__stage, .mm-lesson__stage",
@@ -422,8 +426,6 @@ export function useQuizStageChrome(active: boolean, token: string) {
       next.name = "theme-color";
       next.content = color;
       document.head.appendChild(next);
-      root.style.backgroundColor = color;
-      body.style.backgroundColor = color;
     };
     apply();
     const observer = new MutationObserver(apply);
