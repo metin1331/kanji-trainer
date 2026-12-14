@@ -6935,3 +6935,32 @@ a.moji-subject-link {
   font-size: 0.82rem;
   font-weight: 600;
 }
+
+/*
+ * Quiz and lesson pages paint the page background with the card colour so
+ * Safari tints its top bar. iPhone Safari colours its bottom address bar from
+ * an element pinned to the bottom edge, so this neutral strip keeps it plain.
+ * It sits behind Safari's toolbar, where the quiz has only empty space.
+ */
+.mm-safari-bottom-edge {
+  display: none;
+}
+
+@media (max-width: 640px) {
+  .mm-safari-bottom-edge {
+    position: fixed;
+    right: 0;
+    bottom: 0;
+    left: 0;
+    z-index: 60;
+    display: block;
+    height: 30px;
+    /* What the quiz panel renders as: 82% white over the light canvas. */
+    background-color: #fdfdfe;
+  }
+
+  /* 90% surface over the dark canvas. */
+  .dark .mm-safari-bottom-edge {
+    background-color: #131926;
+  }
+}

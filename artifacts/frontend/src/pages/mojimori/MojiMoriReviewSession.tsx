@@ -397,14 +397,19 @@ export function useQuizToastAnchor(active: boolean, token: string) {
 }
 
 /**
- * Tints the status bar at the top with the card colour (theme-color).
- * The page background is left alone: iPhone Safari colours its bottom
- * address bar from it, and that bar should stay neutral.
+ * Tints Safari's top bar with the card colour (theme-color, plus the page
+ * background that iOS 26 Safari reads). A neutral strip pinned to the bottom
+ * edge gives Safari's bottom address bar its own colour, so only the top is tinted.
  */
 export function useQuizStageChrome(active: boolean, token: string) {
   useEffect(() => {
     if (!active) return;
     const root = document.documentElement;
+    const body = document.body;
+    const bottomEdge = document.createElement("div");
+    bottomEdge.className = "mm-safari-bottom-edge";
+    bottomEdge.setAttribute("aria-hidden", "true");
+    body.appendChild(bottomEdge);
     const apply = () => {
       const current = document.querySelector<HTMLElement>(
         ".mm-quiz__stage, .mm-lesson__stage",
@@ -426,12 +431,15 @@ export function useQuizStageChrome(active: boolean, token: string) {
       next.name = "theme-color";
       next.content = color;
       document.head.appendChild(next);
+      root.style.backgroundColor = color;
+      body.style.backgroundColor = color;
     };
     apply();
     const observer = new MutationObserver(apply);
     observer.observe(root, { attributes: true, attributeFilter: ["class"] });
     return () => {
       observer.disconnect();
+      bottomEdge.remove();
       applyColorScheme(getStoredColorScheme(), false);
     };
   }, [active, token]);
