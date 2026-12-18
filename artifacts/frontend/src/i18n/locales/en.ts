@@ -290,6 +290,13 @@ export const en = {
     instructions:
       "Paste an HTML table. Parsed by .word, .pronunciation, .meaning, .description, .jlpt, .categories, and .synonyms classes.",
     placeholder: "<table>...</table>",
+    aiHelp:
+      "Don't have a table yet? Copy the AI prompt, paste it into ChatGPT or Claude, replace the placeholder with your words, then paste the table it writes below.",
+    aiCopy: "Copy AI prompt",
+    aiCopied: "Copied",
+    aiCopyFailed: "Could not copy. Open the prompt and copy it by hand.",
+    aiShowPrompt: "Show prompt",
+    aiHidePrompt: "Hide prompt",
     pasteTable: "Paste a table",
     wordsDetected: "{count} words detected",
     addWords: "Add {count} words",

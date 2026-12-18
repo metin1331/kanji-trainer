@@ -292,6 +292,13 @@ export const tr: Messages = {
     instructions:
       "HTML tablo yapıştırın. .word, .pronunciation, .meaning, .description, .jlpt, .categories ve .synonyms sınıflarından okunur.",
     placeholder: "<table>...</table>",
+    aiHelp:
+      "Henüz tablon yok mu? Yapay zekâ promptunu kopyala, ChatGPT veya Claude'a yapıştır, yer tutucuyu kendi kelimelerinle değiştir, sonra yazdığı tabloyu aşağıya yapıştır.",
+    aiCopy: "Yapay zekâ promptunu kopyala",
+    aiCopied: "Kopyalandı",
+    aiCopyFailed: "Kopyalanamadı. Promptu açıp elle kopyala.",
+    aiShowPrompt: "Promptu göster",
+    aiHidePrompt: "Promptu gizle",
     pasteTable: "Tablo yapıştır",
     wordsDetected: "{count} kelime algılandı",
     addWords: "{count} kelime ekle",

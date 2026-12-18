@@ -1,5 +1,5 @@
-import { useRef, useState } from "react";
-import { X, Upload, CircleCheck, CircleX, Circle } from "lucide-react";
+import { useEffect, useRef, useState } from "react";
+import { X, Upload, CircleCheck, CircleX, Circle, Sparkles, Check } from "lucide-react";
 import { LoadingSpinner } from "./LoadingSpinner";
 import type { SrsExample, Word } from "../types";
 import {
@@ -11,6 +11,8 @@ import { parseBracketList, parseCategoryBracketList } from "../lib/categoryMatch
 import { useTranslation } from "../i18n/I18nProvider";
 import { useCategories } from "../hooks/useCategories";
 import { matchCategoryNames } from "../lib/categoryMatch";
+import { copyText } from "../lib/clipboard";
+import { buildBulkImportPrompt } from "../lib/bulkImportPrompt";
 
 interface BulkWord {
   kanji: string;
@@ -153,6 +155,21 @@ export function BulkImportModal({ onImport, onClose, allWords }: Props) {
   const [resolveExisting, setResolveExisting] = useState(false);
   const [updateIds, setUpdateIds] = useState<Set<string>>(new Set());
   const [highlightIds, setHighlightIds] = useState<Set<string>>(new Set());
+  const [promptCopy, setPromptCopy] = useState<"idle" | "done" | "failed">("idle");
+  const [showPrompt, setShowPrompt] = useState(false);
+  const aiPrompt = buildBulkImportPrompt(categories.map((c) => c.name));
+
+  useEffect(() => {
+    if (promptCopy !== "done") return;
+    const timer = window.setTimeout(() => setPromptCopy("idle"), 1800);
+    return () => window.clearTimeout(timer);
+  }, [promptCopy]);
+
+  async function copyPrompt() {
+    const ok = await copyText(aiPrompt);
+    setPromptCopy(ok ? "done" : "failed");
+    if (!ok) setShowPrompt(true);
+  }
   const highlightTimeout = useRef<number | null>(null);
   const backdropRef = useRef<HTMLDivElement>(null);
 
@@ -320,6 +337,41 @@ export function BulkImportModal({ onImport, onClose, allWords }: Props) {
             <p className="text-app-text-muted mb-3 text-xs leading-relaxed">
               {t("bulkImport.instructions")}
             </p>
+
+            <div className="border-main-100 bg-main-50 dark:border-main-900 dark:bg-main-950 mb-3 rounded-xl border px-3.5 py-3">
+              <p className="text-app-text-secondary mb-2.5 text-xs leading-relaxed">
+                {t("bulkImport.aiHelp")}
+              </p>
+              <div className="flex flex-wrap items-center gap-3">
+                <button
+                  type="button"
+                  onClick={() => void copyPrompt()}
+                  className="border-app-border-strong bg-app-surface text-app-text hover:border-main-300 inline-flex items-center gap-1.5 rounded-lg border px-3 py-1.5 text-sm font-semibold transition-colors"
+                >
+                  {promptCopy === "done" ? <Check size={15} /> : <Sparkles size={15} />}
+                  {promptCopy === "done" ? t("bulkImport.aiCopied") : t("bulkImport.aiCopy")}
+                </button>
+                <button
+                  type="button"
+                  onClick={() => setShowPrompt((open) => !open)}
+                  className="text-main-500 dark:text-main-400 text-xs font-semibold"
+                >
+                  {showPrompt ? t("bulkImport.aiHidePrompt") : t("bulkImport.aiShowPrompt")}
+                </button>
+              </div>
+              {promptCopy === "failed" ? (
+                <p className="mt-2 text-xs text-red-500">{t("bulkImport.aiCopyFailed")}</p>
+              ) : null}
+              {showPrompt ? (
+                <textarea
+                  readOnly
+                  value={aiPrompt}
+                  rows={8}
+                  onFocus={(event) => event.currentTarget.select()}
+                  className="border-app-border-strong bg-app-surface text-app-text-secondary mt-2.5 w-full rounded-lg border px-3 py-2 font-mono text-[11px] leading-snug"
+                />
+              ) : null}
+            </div>
 
             <textarea
               ref={textareaRef}

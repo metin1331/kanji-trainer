@@ -5,6 +5,7 @@ import { isRomaji, toKana } from "wanakana";
 import { useTranslation } from "../../i18n/I18nProvider";
 import { useConfirm } from "../../components/ConfirmProvider";
 import { buildVocabPrompt, parseVocabImport, type VocabImport } from "../../lib/vocabImport";
+import { copyText } from "../../lib/clipboard";
 import {
   fetchAdminVocabulary,
   useAdminKanjiCheck,
@@ -653,26 +654,6 @@ function SentenceRows({ rows, onChange }: { rows: AdminVocabSentence[]; onChange
       <AddRow label={t("mojimori.admin.addSentence")} onClick={() => onChange([...rows, { ja: "", en: "" }])} />
     </div>
   );
-}
-
-async function copyText(text: string): Promise<boolean> {
-  try {
-    await navigator.clipboard.writeText(text);
-    return true;
-  } catch {
-    // Older browsers: copy through a hidden text box.
-    const box = document.createElement("textarea");
-    box.value = text;
-    box.setAttribute("readonly", "");
-    box.style.position = "fixed";
-    box.style.opacity = "0";
-    document.body.appendChild(box);
-    box.select();
-    box.setSelectionRange(0, text.length);
-    const ok = document.execCommand("copy");
-    box.remove();
-    return ok;
-  }
 }
 
 /** Copy a prompt for an AI agent, then paste its reply to fill the form. */
