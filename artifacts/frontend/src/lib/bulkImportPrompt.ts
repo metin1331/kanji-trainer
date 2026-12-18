@@ -37,7 +37,7 @@ Each word row looks like this example (加える):
 <tr>
   <td class="word">加える</td>
   <td class="pronunciation">くわえる (kuwaeru)</td>
-  <td class="meaning">TR: Eklemek, katmak | EN: To add, to include</td>
+  <td class="meaning">Eklemek, katmak | To add, to include</td>
   <td class="jlpt">N3</td>
   <td class="categories"></td>
   <td class="synonyms">[足す・追加する]</td>
@@ -56,7 +56,7 @@ Each word row looks like this example (加える):
 Rules for each cell:
 - word: the word in its dictionary form, exactly as I wrote it (without the reading in brackets).
 - pronunciation: the reading in hiragana, then romaji (Hepburn, long vowels as ou/uu/ei) in brackets, e.g. げんりょう (genryou).
-- meaning: "TR: <Turkish meanings> | EN: <English meanings>", 1–3 meanings each, separated by commas.
+- meaning: "<Turkish meanings> | <English meanings>" with no "TR:" or "EN:" labels, 1–3 meanings each, separated by commas, e.g. Tahmin, öngörü | Prediction, expectation.
 - jlpt: N5, N4, N3, N2 or N1 if the word is on the usual JLPT lists; otherwise leave the cell empty.
 ${categoryRule}
 - synonyms: 1–3 Japanese words with a similar meaning in square brackets, separated by ・, e.g. [材料・素材]. Leave empty if there is no good one.
